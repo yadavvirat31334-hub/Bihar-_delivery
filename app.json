@@ -5,11 +5,14 @@
     "version": "1.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "splash": { "backgroundColor": "#F5F7F2" },
     "android": {
       "package": "com.bihardelivery.app",
-      "versionCode": 3,
-      "adaptiveIcon": { "backgroundColor": "#176B4A" }
+      "versionCode": 3
+    },
+    "extra": {
+      "eas": {
+        "projectId": "eb54aa13-18c4-4bda-80cf-d6f5f5271bc1"
+      }
     }
   }
 }
