@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "Bihar Delivery",
+    "slug": "bihar-delivery",
+    "version": "1.2.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": { "backgroundColor": "#F5F7F2" },
+    "android": {
+      "package": "com.bihardelivery.app",
+      "versionCode": 3,
+      "adaptiveIcon": { "backgroundColor": "#176B4A" }
+    }
+  }
+}
