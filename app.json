@@ -5,6 +5,16 @@
     "version": "1.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "kotlinVersion": "1.9.25"
+          }
+        }
+      ]
+    ],
     "android": {
       "package": "com.bihardelivery.app",
       "versionCode": 3
