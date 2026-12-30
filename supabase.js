@@ -5,7 +5,7 @@ import { createClient } from "@supabase/supabase-js";
 const SUPABASE_URL = "https://uovabzrimjcirqllyvqs.supabase.co";
 
 // यहाँ अपना Supabase Publishable Key डालना है।
-const SUPABASE_KEY = "YOUR_SUPABASE_PUBLISHABLE_KEY";
+const SUPABASE_KEY = "sb_publishable_urHi9JhlTWOonkkoeX8s9A_L0B3uQWd";
 
 export const supabase = createClient(
   SUPABASE_URL,
