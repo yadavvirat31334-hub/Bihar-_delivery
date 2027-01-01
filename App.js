@@ -1,5 +1,5 @@
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   SafeAreaView, View, Text, TextInput, Pressable,
   StyleSheet, StatusBar, Image, ActivityIndicator,
@@ -11,25 +11,100 @@ const GREEN = "#176B4A";
 const DARK = "#123D2D";
 const BG = "#F4F8F2";
 
+const roleInfo = {
+  customer: ["🛍️", "ग्राहक", "सामान देखें और ऑर्डर करें।"],
+  shop: ["🏪", "दुकानदार", "अपने सामान और ऑर्डर संभालें।"],
+  rider: ["🛵", "डिलीवरी पार्टनर", "अपनी डिलीवरी संभालें।"],
+  admin: ["👑", "Super Admin", "ऐप का प्रशासनिक डैशबोर्ड।"]
+};
+
 export default function App() {
   const [phone, setPhone] = useState("");
   const [otp, setOtp] = useState("");
   const [sent, setSent] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [session, setSession] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [profileError, setProfileError] = useState("");
+
+  const loadProfile = async (user) => {
+    setProfileError("");
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id, full_name, phone, role")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (error || !data) {
+      setProfile(null);
+      setProfileError(
+        error ? error.message : "प्रोफ़ाइल नहीं मिली। सहायता लें।"
+      );
+      return;
+    }
+
+    if (!roleInfo[data.role]) {
+      setProfile(null);
+      setProfileError("आपके अकाउंट का रोल मान्य नहीं है।");
+      return;
+    }
+
+    setProfile(data);
+  };
+
+  useEffect(() => {
+    let active = true;
+
+    const start = async () => {
+      const { data } = await supabase.auth.getSession();
+      if (!active) return;
+
+      if (data.session) {
+        setSession(data.session);
+        await loadProfile(data.session.user);
+      }
+      if (active) setLoading(false);
+    };
+
+    start();
+
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (event, newSession) => {
+        if (!active) return;
+
+        setSession(newSession);
+
+        if (newSession) {
+          setTimeout(() => {
+            if (active) loadProfile(newSession.user);
+          }, 0);
+        } else {
+          setProfile(null);
+          setProfileError("");
+        }
+      }
+    );
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
 
   const sendOTP = async () => {
     const number = phone.replace(/\D/g, "");
 
     if (!/^[6-9]\d{9}$/.test(number)) {
-      Alert.alert("गलत नंबर", "कृपया 10 अंकों का सही मोबाइल नंबर डालें।");
+      Alert.alert("गलत नंबर", "10 अंकों का सही मोबाइल नंबर डालें।");
       return;
     }
 
-    setLoading(true);
+    setBusy(true);
     const { error } = await supabase.auth.signInWithOtp({
       phone: "+91" + number
     });
-    setLoading(false);
+    setBusy(false);
 
     if (error) {
       Alert.alert("OTP नहीं भेजा गया", error.message);
@@ -41,39 +116,143 @@ export default function App() {
   };
 
   const verifyOTP = async () => {
-    if (otp.length < 6) {
+    if (otp.length !== 6) {
       Alert.alert("OTP अधूरा है", "6 अंकों का OTP डालें।");
       return;
     }
 
-    setLoading(true);
+    setBusy(true);
     const { error } = await supabase.auth.verifyOtp({
       phone: "+91" + phone.replace(/\D/g, ""),
       token: otp,
       type: "sms"
     });
-    setLoading(false);
+    setBusy(false);
 
     if (error) {
-      Alert.alert("सत्यापन असफल", error.message);
-      return;
+      Alert.alert("Login असफल", error.message);
     }
-
-    Alert.alert("Login सफल", "आपका Bihar Delivery अकाउंट खुल गया है।");
   };
+
+  const logout = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) Alert.alert("Logout असफल", error.message);
+    setPhone("");
+    setOtp("");
+    setSent(false);
+  };
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.center}>
+        <ActivityIndicator size="large" color={GREEN} />
+        <Text style={styles.muted}>Bihar Delivery खुल रहा है...</Text>
+      </SafeAreaView>
+    );
+  }
+
+  if (session && !profile) {
+    return (
+      <SafeAreaView style={styles.safe}>
+        <View style={styles.center}>
+          <Text style={styles.brand}>BIHAR DELIVERY</Text>
+          <Text style={styles.heading}>प्रोफ़ाइल उपलब्ध नहीं</Text>
+          <Text style={styles.muted}>{profileError}</Text>
+          <Pressable style={styles.button} onPress={() => loadProfile(session.user)}>
+            <Text style={styles.buttonText}>दोबारा कोशिश करें</Text>
+          </Pressable>
+          <Pressable onPress={logout} style={{ marginTop: 20 }}>
+            <Text style={styles.link}>Logout</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (session && profile) {
+    const info = roleInfo[profile.role];
+
+    return (
+      <SafeAreaView style={styles.safe}>
+        <StatusBar backgroundColor={BG} barStyle="dark-content" />
+        <ScrollView contentContainerStyle={styles.dashboard}>
+          <View style={styles.header}>
+            <View>
+              <Text style={styles.brand}>
+                <Text style={{ color: GREEN }}>BIHAR</Text> DELIVERY
+              </Text>
+              <Text style={styles.muted}>⌖ मुजफ्फरपुर, बिहार</Text>
+            </View>
+            <Text style={{ fontSize: 30 }}>{info[0]}</Text>
+          </View>
+
+          <View style={styles.welcome}>
+            <Text style={styles.welcomeSmall}>आपका स्वागत है</Text>
+            <Text style={styles.welcomeTitle}>
+              {profile.full_name || info[1]}
+            </Text>
+            <Text style={styles.welcomeSmall}>{info[1]}</Text>
+          </View>
+
+          <Text style={styles.heading}>{info[1]} Dashboard</Text>
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>{info[0]} {info[1]}</Text>
+            <Text style={styles.muted}>{info[2]}</Text>
+            <Text style={styles.muted}>मोबाइल: {profile.phone || "—"}</Text>
+          </View>
+
+          {profile.role === "customer" && (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>लोकप्रिय सामान</Text>
+              <Text style={styles.muted}>
+                सामान और ऑर्डर की सुविधा अगले चरण में जोड़ी जाएगी।
+              </Text>
+            </View>
+          )}
+
+          {profile.role === "shop" && (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>दुकान प्रबंधन</Text>
+              <Text style={styles.muted}>
+                सामान जोड़ने और ऑर्डर संभालने की सुविधा अगले चरण में आएगी।
+              </Text>
+            </View>
+          )}
+
+          {profile.role === "rider" && (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>डिलीवरी प्रबंधन</Text>
+              <Text style={styles.muted}>
+                डिलीवरी ऑर्डर अगले चरण में जोड़े जाएँगे।
+              </Text>
+            </View>
+          )}
+
+          {profile.role === "admin" && (
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Super Admin Panel</Text>
+              <Text style={styles.muted}>
+                ऐप प्रबंधन की सुविधाएँ अगले चरण में जोड़ी जाएँगी।
+              </Text>
+            </View>
+          )}
+
+          <Pressable style={styles.logout} onPress={logout}>
+            <Text style={styles.logoutText}>Logout करें</Text>
+          </Pressable>
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.safe}>
       <StatusBar backgroundColor={BG} barStyle="dark-content" />
-
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <ScrollView
-          contentContainerStyle={styles.container}
-          keyboardShouldPersistTaps="handled"
-        >
+        <ScrollView contentContainerStyle={styles.container}>
           <View style={styles.top}>
             <View style={styles.logoBox}>
               <Image
@@ -82,19 +261,16 @@ export default function App() {
                 resizeMode="contain"
               />
             </View>
-
             <Text style={styles.brand}>
               <Text style={{ color: GREEN }}>BIHAR</Text> DELIVERY
             </Text>
-            <Text style={styles.location}>⌖ MUZAFFARPUR, BIHAR</Text>
+            <Text style={styles.location}>MUZAFFARPUR, BIHAR</Text>
           </View>
 
           <View style={styles.banner}>
-            <Text style={styles.tag}>YOUR CITY • YOUR DELIVERY</Text>
-            <Text style={styles.bannerTitle}>
-              आपका शहर,{ "\n" }आपकी सुविधा।
-            </Text>
-            <Text style={styles.bannerText}>
+            <Text style={styles.welcomeSmall}>YOUR CITY • YOUR DELIVERY</Text>
+            <Text style={styles.bannerTitle}>आपका शहर,{ "\n" }आपकी सुविधा।</Text>
+            <Text style={styles.welcomeSmall}>
               जरूरत का सामान अब आपके दरवाजे पर।
             </Text>
             <Text style={styles.bannerIcon}>🛍️ 🥬 🛵</Text>
@@ -104,76 +280,58 @@ export default function App() {
             <Text style={styles.heading}>
               {sent ? "OTP सत्यापित करें" : "स्वागत है!"}
             </Text>
-
-            <Text style={styles.description}>
-              {sent
-                ? "+91 " + phone + " पर भेजा गया OTP डालें।"
-                : "आगे बढ़ने के लिए अपना मोबाइल नंबर दर्ज करें।"}
+            <Text style={styles.muted}>
+              {sent ? "अपने मोबाइल पर आया OTP डालें।" :
+                "आगे बढ़ने के लिए मोबाइल नंबर दर्ज करें।"}
             </Text>
 
             {!sent ? (
               <>
                 <Text style={styles.label}>मोबाइल नंबर</Text>
-                <View style={styles.phoneBox}>
-                  <Text style={styles.country}>🇮🇳 +91</Text>
-                  <TextInput
-                    style={styles.phoneInput}
-                    placeholder="10 अंकों का नंबर"
-                    placeholderTextColor="#9AA79D"
-                    keyboardType="phone-pad"
-                    maxLength={10}
-                    value={phone}
-                    onChangeText={setPhone}
-                  />
-                </View>
-
+                <TextInput
+                  style={styles.input}
+                  placeholder="+91 10 अंकों का नंबर"
+                  keyboardType="phone-pad"
+                  maxLength={10}
+                  value={phone}
+                  onChangeText={setPhone}
+                />
                 <Pressable
                   style={styles.button}
                   onPress={sendOTP}
-                  disabled={loading}
+                  disabled={busy}
                 >
-                  {loading
-                    ? <ActivityIndicator color="#fff" />
-                    : <Text style={styles.buttonText}>OTP भेजें →</Text>}
+                  {busy ? <ActivityIndicator color="#fff" /> :
+                    <Text style={styles.buttonText}>OTP भेजें →</Text>}
                 </Pressable>
               </>
             ) : (
               <>
                 <Text style={styles.label}>6 अंकों का OTP</Text>
                 <TextInput
-                  style={styles.otpInput}
-                  placeholder="• • • • • •"
-                  placeholderTextColor="#9AA79D"
+                  style={styles.input}
+                  placeholder="OTP दर्ज करें"
                   keyboardType="number-pad"
                   maxLength={6}
                   value={otp}
                   onChangeText={setOtp}
                 />
-
                 <Pressable
                   style={styles.button}
                   onPress={verifyOTP}
-                  disabled={loading}
+                  disabled={busy}
                 >
-                  {loading
-                    ? <ActivityIndicator color="#fff" />
-                    : <Text style={styles.buttonText}>Verify & Login →</Text>}
+                  {busy ? <ActivityIndicator color="#fff" /> :
+                    <Text style={styles.buttonText}>Verify & Login →</Text>}
                 </Pressable>
-
-                <Pressable onPress={() => {
-                  setSent(false);
-                  setOtp("");
-                }}>
-                  <Text style={styles.changeNumber}>नंबर बदलें</Text>
+                <Pressable onPress={() => { setSent(false); setOtp(""); }}>
+                  <Text style={styles.link}>मोबाइल नंबर बदलें</Text>
                 </Pressable>
               </>
             )}
           </View>
 
-          <Text style={styles.footer}>
-            सुरक्षित लॉगिन • आसान डिलीवरी
-          </Text>
-          <Text style={styles.version}>BIHAR DELIVERY · VERSION 1.2.0</Text>
+          <Text style={styles.footer}>सुरक्षित लॉगिन • आसान डिलीवरी</Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -182,75 +340,30 @@ export default function App() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BG },
-  container: {
-    flexGrow: 1,
-    padding: 22,
-    paddingBottom: 35
-  },
+  center: { flex: 1, backgroundColor: BG, justifyContent: "center", alignItems: "center", padding: 24, gap: 12 },
+  container: { flexGrow: 1, padding: 22, paddingBottom: 35 },
+  dashboard: { padding: 20, paddingBottom: 45 },
   top: { alignItems: "center", marginTop: 15, marginBottom: 23 },
-  logoBox: {
-    width: 86, height: 86, backgroundColor: "#E5F0E5",
-    borderRadius: 25, alignItems: "center",
-    justifyContent: "center", marginBottom: 12
-  },
+  logoBox: { width: 86, height: 86, backgroundColor: "#E5F0E5", borderRadius: 25, alignItems: "center", justifyContent: "center", marginBottom: 12 },
   logo: { width: 75, height: 75 },
-  brand: { fontSize: 24, fontWeight: "900", color: DARK, letterSpacing: 1 },
-  location: {
-    fontSize: 10, color: GREEN, fontWeight: "800",
-    letterSpacing: 2, marginTop: 7
-  },
-  banner: {
-    backgroundColor: GREEN, borderRadius: 25,
-    padding: 23, minHeight: 205, overflow: "hidden"
-  },
-  tag: { color: "#D6E9DC", fontSize: 10, fontWeight: "800", letterSpacing: 1 },
-  bannerTitle: {
-    color: "#FFFFFF", fontSize: 30,
-    fontWeight: "900", lineHeight: 39, marginTop: 15
-  },
-  bannerText: { color: "#E4F0E7", fontSize: 12, marginTop: 9 },
+  brand: { fontSize: 23, fontWeight: "900", color: DARK, letterSpacing: 1 },
+  location: { fontSize: 10, color: GREEN, fontWeight: "800", letterSpacing: 2, marginTop: 7 },
+  banner: { backgroundColor: GREEN, borderRadius: 25, padding: 23, minHeight: 205 },
+  bannerTitle: { color: "#FFFFFF", fontSize: 30, fontWeight: "900", lineHeight: 39, marginVertical: 15 },
   bannerIcon: { fontSize: 29, marginTop: 15 },
-  card: {
-    backgroundColor: "#FFFFFF", borderRadius: 23,
-    padding: 21, marginTop: 20,
-    borderWidth: 1, borderColor: "#E5EDE3"
-  },
-  heading: { fontSize: 25, fontWeight: "900", color: DARK },
-  description: {
-    color: "#77847A", fontSize: 12,
-    lineHeight: 19, marginTop: 7, marginBottom: 22
-  },
-  label: { color: DARK, fontWeight: "800", fontSize: 12, marginBottom: 9 },
-  phoneBox: {
-    flexDirection: "row", alignItems: "center",
-    borderWidth: 1, borderColor: "#DDE8DC",
-    borderRadius: 13, paddingHorizontal: 13,
-    height: 55, backgroundColor: "#FAFCF9"
-  },
-  country: { color: DARK, fontWeight: "800", fontSize: 14 },
-  phoneInput: { flex: 1, paddingLeft: 12, color: DARK, fontSize: 15 },
-  otpInput: {
-    borderWidth: 1, borderColor: "#DDE8DC",
-    borderRadius: 13, height: 57,
-    textAlign: "center", fontSize: 22,
-    letterSpacing: 8, color: DARK
-  },
-  button: {
-    backgroundColor: GREEN, borderRadius: 13,
-    height: 54, justifyContent: "center",
-    alignItems: "center", marginTop: 19
-  },
+  welcome: { backgroundColor: GREEN, borderRadius: 22, padding: 22, marginTop: 20 },
+  welcomeSmall: { color: "#E4F0E7", fontSize: 12 },
+  welcomeTitle: { color: "#FFFFFF", fontSize: 25, fontWeight: "900", marginVertical: 8 },
+  heading: { fontSize: 24, fontWeight: "900", color: DARK, marginTop: 20, marginBottom: 12 },
+  card: { backgroundColor: "#FFFFFF", borderRadius: 21, padding: 20, marginTop: 18, borderWidth: 1, borderColor: "#E5EDE3" },
+  cardTitle: { fontSize: 17, fontWeight: "900", color: DARK, marginBottom: 9 },
+  muted: { color: "#77847A", fontSize: 12, lineHeight: 20, marginTop: 7 },
+  label: { color: DARK, fontWeight: "800", fontSize: 12, marginTop: 22, marginBottom: 9 },
+  input: { borderWidth: 1, borderColor: "#DDE8DC", borderRadius: 13, height: 55, paddingHorizontal: 14, color: DARK, fontSize: 16, backgroundColor: "#FAFCF9" },
+  button: { backgroundColor: GREEN, borderRadius: 13, height: 54, justifyContent: "center", alignItems: "center", marginTop: 19 },
   buttonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "900" },
-  changeNumber: {
-    textAlign: "center", color: GREEN,
-    fontWeight: "800", marginTop: 18
-  },
-  footer: {
-    textAlign: "center", color: GREEN,
-    fontSize: 12, fontWeight: "800", marginTop: 24
-  },
-  version: {
-    textAlign: "center", color: "#9AA79D",
-    fontSize: 9, marginTop: 9, letterSpacing: 1
-  }
+  link: { textAlign: "center", color: GREEN, fontWeight: "800", marginTop: 18 },
+  footer: { textAlign: "center", color: GREEN, fontSize: 12, fontWeight: "800", marginTop: 24 },
+  logout: { backgroundColor: "#FCEEEE", borderRadius: 13, padding: 15, alignItems: "center", marginTop: 25 },
+  logoutText: { color: "#A52D2D", fontWeight: "900" }
 });
