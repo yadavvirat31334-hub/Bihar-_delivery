@@ -53,13 +53,18 @@ export default function App() {
 
     let active = true;
 
-    supabase.from("profiles")
+    supabase
+      .from("profiles")
       .select("id,full_name,phone,role")
       .eq("id", user.id)
       .maybeSingle()
       .then(({ data, error }) => {
         if (!active) return;
-        if (error) Alert.alert("Profile Error", error.message);
+
+        if (error) {
+          Alert.alert("Profile Error", error.message);
+        }
+
         setProfile(data);
       });
 
@@ -86,20 +91,22 @@ export default function App() {
       if (error) {
         Alert.alert("Product Error", error.message);
       } else {
-        setProducts((data || []).map(p => ({
-          ...p,
-          cat: p.category || "अन्य",
-          emoji:
-            p.category === "अनाज" ? "🌾" :
-            p.category === "दाल" ? "🥣" :
-            p.category === "तेल" ? "🛢️" :
-            p.category === "मसाले" ? "🌶️" :
-            p.category === "डेयरी" ? "🥛" :
-            p.category === "सब्जियां" ? "🥬" :
-            p.category === "स्नैक्स" ? "🍪" :
-            p.category === "पर्सनल केयर" ? "🧴" :
-            p.category === "सफाई" ? "🧹" : "🛒"
-        })));
+        setProducts(
+          (data || []).map((p) => ({
+            ...p,
+            cat: p.category || "अन्य",
+            emoji:
+              p.category === "अनाज" ? "🌾" :
+              p.category === "दाल" ? "🥣" :
+              p.category === "तेल" ? "🛢️" :
+              p.category === "मसाले" ? "🌶️" :
+              p.category === "डेयरी" ? "🥛" :
+              p.category === "सब्जियां" ? "🥬" :
+              p.category === "स्नैक्स" ? "🍪" :
+              p.category === "पर्सनल केयर" ? "🧴" :
+              p.category === "सफाई" ? "🧹" : "🛒"
+          }))
+        );
       }
 
       setProductLoading(false);
@@ -136,7 +143,9 @@ export default function App() {
           email: email.trim().toLowerCase(),
           password,
           options: {
-            data: { full_name: name.trim() }
+            data: {
+              full_name: name.trim()
+            }
           }
         });
 
@@ -165,11 +174,11 @@ export default function App() {
   }
 
   function addToCart(p) {
-    setCart(old => {
-      const found = old.find(x => x.id === p.id);
+    setCart((old) => {
+      const found = old.find((x) => x.id === p.id);
 
       if (found) {
-        return old.map(x =>
+        return old.map((x) =>
           x.id === p.id ? { ...x, qty: x.qty + 1 } : x
         );
       }
@@ -179,10 +188,12 @@ export default function App() {
   }
 
   function changeQty(id, change) {
-    setCart(old =>
-      old.map(x =>
-        x.id === id ? { ...x, qty: x.qty + change } : x
-      ).filter(x => x.qty > 0)
+    setCart((old) =>
+      old
+        .map((x) =>
+          x.id === id ? { ...x, qty: x.qty + change } : x
+        )
+        .filter((x) => x.qty > 0)
     );
   }
 
@@ -193,14 +204,15 @@ export default function App() {
 
   const categories = [
     "सभी",
-    ...new Set(products.map(p => p.cat))
+    ...new Set(products.map((p) => p.cat))
   ];
 
-  const filtered = products.filter(p =>
-    (category === "सभी" || p.cat === category) &&
-    `${p.name} ${p.brand || ""}`
-      .toLowerCase()
-      .includes(search.toLowerCase())
+  const filtered = products.filter(
+    (p) =>
+      (category === "सभी" || p.cat === category) &&
+      `${p.name} ${p.brand || ""}`
+        .toLowerCase()
+        .includes(search.toLowerCase())
   );
 
   function placeOrder() {
@@ -213,7 +225,7 @@ export default function App() {
       status: "डेमो ऑर्डर"
     };
 
-    setOrders(old => [order, ...old]);
+    setOrders((old) => [order, ...old]);
     setCart([]);
     setTab("My Orders");
 
@@ -235,7 +247,7 @@ export default function App() {
   }
 
   function productCard(p) {
-    const qty = cart.find(x => x.id === p.id)?.qty || 0;
+    const qty = cart.find((x) => x.id === p.id)?.qty || 0;
 
     return (
       <View key={p.id} style={s.product}>
@@ -305,7 +317,7 @@ export default function App() {
           horizontal
           showsHorizontalScrollIndicator={false}
         >
-          {categories.map(c => (
+          {categories.map((c) => (
             <Pressable
               key={c}
               onPress={() => setCategory(c)}
@@ -362,7 +374,7 @@ export default function App() {
           </Text>
         )}
 
-        {cart.map(item => (
+        {cart.map((item) => (
           <View key={item.id} style={s.cartRow}>
             {item.image_url ? (
               <Image
@@ -434,7 +446,7 @@ export default function App() {
           </Text>
         )}
 
-        {orders.map(o => (
+        {orders.map((o) => (
           <View key={o.id} style={s.orderCard}>
             <Text style={s.productName}>
               Order #{o.id}
@@ -573,7 +585,7 @@ export default function App() {
         </View>
 
         <View style={s.nav}>
-          {navItems.map(item => {
+          {navItems.map((item) => {
             const active = tab === item.key;
 
             return (
@@ -887,14 +899,4 @@ const s = StyleSheet.create({
   navText: {
     fontSize: 10,
     color: "#758078",
-    marginTop: 2
-  },
-  navTextActive: {
-    color: GREEN,
-    fontWeight: "bold"
-  },
-  cartBadge: {
-    position: "absolute",
-    top: -5,
-    right: -12,
-    backgroundColor: 
+    margin
