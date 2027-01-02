@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import {
   SafeAreaView, View, Text, TextInput, ScrollView,
-  Pressable, StyleSheet, StatusBar, Alert
+  Pressable, StyleSheet, StatusBar, Alert, Image
 } from "react-native";
 import { supabase } from "./supabase";
 
@@ -66,7 +66,7 @@ export default function App() {
 
       const { data, error } = await supabase
         .from("products")
-        .select("id,name,price,description,category,unit")
+        .select("id,name,price,description,category,unit,brand,image_url")
         .eq("shop_id", 1)
         .eq("is_active", true)
         .order("name");
@@ -185,7 +185,9 @@ export default function App() {
 
   const filtered = products.filter(p =>
     (category === "सभी" || p.cat === category) &&
-    p.name.toLowerCase().includes(search.toLowerCase())
+    `${p.name} ${p.brand || ""}`
+      .toLowerCase()
+      .includes(search.toLowerCase())
   );
 
   function placeOrder() {
@@ -223,10 +225,23 @@ export default function App() {
     return (
       <View key={p.id} style={s.product}>
         <View style={s.productPic}>
-          <Text style={{ fontSize: 43 }}>{p.emoji}</Text>
+          {p.image_url ? (
+            <Image
+              source={{ uri: p.image_url }}
+              style={s.productImage}
+              resizeMode="contain"
+            />
+          ) : (
+            <Text style={{ fontSize: 43 }}>{p.emoji}</Text>
+          )}
         </View>
 
         <Text style={s.productName}>{p.name}</Text>
+
+        {!!p.brand && (
+          <Text style={s.brandLabel}>{p.brand}</Text>
+        )}
+
         <Text style={s.subtitle}>{p.unit}</Text>
         <Text style={s.price}>₹{p.price}</Text>
 
@@ -257,7 +272,7 @@ export default function App() {
 
         <TextInput
           style={s.search}
-          placeholder="🔍 सामान खोजें..."
+          placeholder="🔍 सामान या ब्रांड खोजें..."
           value={search}
           onChangeText={setSearch}
         />
@@ -522,6 +537,7 @@ const s = StyleSheet.create({
   switch: { color: GREEN, textAlign: "center", fontWeight: "bold", marginTop: 22 },
   top: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
   brandSmall: { fontSize: 17, fontWeight: "900", color: GREEN },
+  brandLabel: { color: "#6D7C72", fontSize: 11, marginTop: 4, fontWeight: "600" },
   location: { fontSize: 11, color: "#68776D" },
   banner: { backgroundColor: GREEN, padding: 22, borderRadius: 19, marginBottom: 16 },
   bannerSmall: { color: "#D4EBDD", fontSize: 10, fontWeight: "bold" },
@@ -534,7 +550,8 @@ const s = StyleSheet.create({
   catText: { color: GREEN, fontWeight: "bold" },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
   product: { backgroundColor: "#fff", width: "48%", padding: 11, borderRadius: 15, marginBottom: 13 },
-  productPic: { height: 105, backgroundColor: "#F0F5F0", borderRadius: 11, alignItems: "center", justifyContent: "center", marginBottom: 10 },
+  productPic: { height: 105, backgroundColor: "#F0F5F0", borderRadius: 11, alignItems: "center", justifyContent: "center", marginBottom: 10, overflow: "hidden" },
+  productImage: { width: "100%", height: "100%" },
   productName: { fontSize: 14, fontWeight: "bold", color: "#24372C" },
   price: { color: GREEN, fontWeight: "bold", fontSize: 16, marginTop: 5 },
   addBtn: { borderWidth: 1, borderColor: GREEN, borderRadius: 8, padding: 9, alignItems: "center", marginTop: 9 },
