@@ -820,19 +820,20 @@ const s = StyleSheet.create({
     marginBottom: 10,
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
     borderWidth: 1,
     borderColor: "#E8EEE8"
   },
   cartImage: {
     width: 48,
-    height: 48
+    height: 48,
+    marginRight: 8
   },
   qty: {
     backgroundColor: "#E7EFE9",
     paddingHorizontal: 11,
     paddingVertical: 8,
-    borderRadius: 8
+    borderRadius: 8,
+    marginHorizontal: 4
   },
   qtyText: {
     fontSize: 18,
@@ -896,5 +897,4 @@ const s = StyleSheet.create({
     position: "absolute",
     top: -5,
     right: -12,
-    backgroundColor: "#E52222",
-    borderRadius: 12,
+    backgroundColor: 
