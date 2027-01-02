@@ -1,12 +1,20 @@
 
 import React, { useEffect, useState } from "react";
 import {
-  SafeAreaView, View, Text, TextInput, ScrollView,
-  Pressable, StyleSheet, StatusBar, Alert, Image
+  SafeAreaView,
+  View,
+  Text,
+  TextInput,
+  ScrollView,
+  Pressable,
+  StyleSheet,
+  StatusBar,
+  Alert,
+  Image
 } from "react-native";
 import { supabase } from "./supabase";
 
-const GREEN = "#176B4A";
+const GREEN = "#07852B";
 
 export default function App() {
   const [user, setUser] = useState(null);
@@ -55,7 +63,9 @@ export default function App() {
         setProfile(data);
       });
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [user]);
 
   useEffect(() => {
@@ -88,8 +98,7 @@ export default function App() {
             p.category === "सब्जियां" ? "🥬" :
             p.category === "स्नैक्स" ? "🍪" :
             p.category === "पर्सनल केयर" ? "🧴" :
-            p.category === "सफाई" ? "🧹" :
-            "🛒"
+            p.category === "सफाई" ? "🧹" : "🛒"
         })));
       }
 
@@ -98,7 +107,9 @@ export default function App() {
 
     loadProducts();
 
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function authAction() {
@@ -124,7 +135,9 @@ export default function App() {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim().toLowerCase(),
           password,
-          options: { data: { full_name: name.trim() } }
+          options: {
+            data: { full_name: name.trim() }
+          }
         });
 
         if (error) throw error;
@@ -212,8 +225,10 @@ export default function App() {
 
   async function logout() {
     const { error } = await supabase.auth.signOut();
-    if (error) Alert.alert("Logout Error", error.message);
-    else {
+
+    if (error) {
+      Alert.alert("Logout Error", error.message);
+    } else {
       setCart([]);
       setOrders([]);
     }
@@ -232,20 +247,30 @@ export default function App() {
               resizeMode="contain"
             />
           ) : (
-            <Text style={{ fontSize: 43 }}>{p.emoji}</Text>
+            <Text style={s.productEmoji}>{p.emoji}</Text>
           )}
         </View>
 
-        <Text style={s.productName}>{p.name}</Text>
+        <Text style={s.productName} numberOfLines={2}>
+          {p.name}
+        </Text>
 
         {!!p.brand && (
-          <Text style={s.brandLabel}>{p.brand}</Text>
+          <Text style={s.brandLabel} numberOfLines={1}>
+            {p.brand}
+          </Text>
         )}
 
-        <Text style={s.subtitle}>{p.unit}</Text>
+        <Text style={s.subtitle} numberOfLines={1}>
+          {p.unit}
+        </Text>
+
         <Text style={s.price}>₹{p.price}</Text>
 
-        <Pressable style={s.addBtn} onPress={() => addToCart(p)}>
+        <Pressable
+          style={s.addBtn}
+          onPress={() => addToCart(p)}
+        >
           <Text style={s.addText}>
             {qty ? `ADD + (${qty})` : "ADD +"}
           </Text>
@@ -256,50 +281,59 @@ export default function App() {
 
   function home() {
     return (
-      <ScrollView showsVerticalScrollIndicator={false}>
-        <View style={s.top}>
-          <Text style={s.brandSmall}>🛍️ BIHAR DELIVERY</Text>
-          <Text style={s.location}>📍 Muzaffarpur, Bihar</Text>
-        </View>
-
-        <View style={s.banner}>
-          <Text style={s.bannerSmall}>WELCOME TO BIHAR DELIVERY</Text>
-          <Text style={s.bannerTitle}>
-            आपका सामान,{"\n"}आपके दरवाज़े पर!
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={s.homeScroll}
+      >
+        <View style={s.shopHeader}>
+          <Text style={s.shopHeaderText}>
+            Shopping made simple 💚
           </Text>
-          <Text style={s.bannerSub}>Shopping made simple 💚</Text>
         </View>
 
         <TextInput
           style={s.search}
           placeholder="🔍 सामान या ब्रांड खोजें..."
+          placeholderTextColor="#778078"
           value={search}
           onChangeText={setSearch}
         />
 
         <Text style={s.section}>Categories</Text>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+        >
           {categories.map(c => (
             <Pressable
               key={c}
               onPress={() => setCategory(c)}
-              style={[s.cat, category === c && s.catActive]}
+              style={[
+                s.cat,
+                category === c && s.catActive
+              ]}
             >
-              <Text style={[
-                s.catText,
-                category === c && { color: "#fff" }
-              ]}>
+              <Text
+                style={[
+                  s.catText,
+                  category === c && { color: "#fff" }
+                ]}
+              >
                 {c}
               </Text>
             </Pressable>
           ))}
         </ScrollView>
 
-        <Text style={s.section}>Aditya Kirana Store</Text>
+        <Text style={s.storeTitle}>
+          Aditya Kirana Store
+        </Text>
 
         {productLoading ? (
-          <Text style={s.empty}>सामान लोड हो रहा है...</Text>
+          <Text style={s.empty}>
+            सामान लोड हो रहा है...
+          </Text>
         ) : (
           <>
             <View style={s.grid}>
@@ -319,19 +353,33 @@ export default function App() {
 
   function cartScreen() {
     return (
-      <ScrollView>
+      <ScrollView showsVerticalScrollIndicator={false}>
         <Text style={s.pageTitle}>🛒 My Cart</Text>
 
         {!cart.length && (
-          <Text style={s.empty}>आपका Cart खाली है।</Text>
+          <Text style={s.empty}>
+            आपका Cart खाली है।
+          </Text>
         )}
 
         {cart.map(item => (
           <View key={item.id} style={s.cartRow}>
-            <Text style={{ fontSize: 28 }}>{item.emoji}</Text>
+            {item.image_url ? (
+              <Image
+                source={{ uri: item.image_url }}
+                style={s.cartImage}
+                resizeMode="contain"
+              />
+            ) : (
+              <Text style={{ fontSize: 28 }}>
+                {item.emoji}
+              </Text>
+            )}
 
             <View style={{ flex: 1 }}>
-              <Text style={s.productName}>{item.name}</Text>
+              <Text style={s.productName}>
+                {item.name}
+              </Text>
               <Text style={s.price}>
                 ₹{item.price * item.qty}
               </Text>
@@ -341,26 +389,33 @@ export default function App() {
               onPress={() => changeQty(item.id, -1)}
               style={s.qty}
             >
-              <Text>−</Text>
+              <Text style={s.qtyText}>−</Text>
             </Pressable>
 
-            <Text>{item.qty}</Text>
+            <Text style={s.qtyNumber}>{item.qty}</Text>
 
             <Pressable
               onPress={() => changeQty(item.id, 1)}
               style={s.qty}
             >
-              <Text>+</Text>
+              <Text style={s.qtyText}>+</Text>
             </Pressable>
           </View>
         ))}
 
         {!!cart.length && (
           <>
-            <Text style={s.total}>Total: ₹{total}</Text>
+            <Text style={s.total}>
+              Total: ₹{total}
+            </Text>
 
-            <Pressable style={s.mainBtn} onPress={placeOrder}>
-              <Text style={s.btnText}>PLACE DEMO ORDER</Text>
+            <Pressable
+              style={s.mainBtn}
+              onPress={placeOrder}
+            >
+              <Text style={s.btnText}>
+                PLACE DEMO ORDER
+              </Text>
             </Pressable>
           </>
         )}
@@ -374,12 +429,16 @@ export default function App() {
         <Text style={s.pageTitle}>📦 My Orders</Text>
 
         {!orders.length && (
-          <Text style={s.empty}>अभी कोई ऑर्डर नहीं है।</Text>
+          <Text style={s.empty}>
+            अभी कोई ऑर्डर नहीं है।
+          </Text>
         )}
 
         {orders.map(o => (
           <View key={o.id} style={s.orderCard}>
-            <Text style={s.productName}>Order #{o.id}</Text>
+            <Text style={s.productName}>
+              Order #{o.id}
+            </Text>
             <Text style={s.price}>₹{o.total}</Text>
             <Text style={s.subtitle}>{o.status}</Text>
           </View>
@@ -398,7 +457,9 @@ export default function App() {
             {profile?.full_name || user.email}
           </Text>
           <Text style={s.subtitle}>{user.email}</Text>
-          <Text style={s.subtitle}>Account: Customer</Text>
+          <Text style={s.subtitle}>
+            Account: Customer
+          </Text>
         </View>
 
         <Pressable style={s.mainBtn} onPress={logout}>
@@ -411,10 +472,16 @@ export default function App() {
   if (!user) {
     return (
       <SafeAreaView style={s.safe}>
-        <StatusBar backgroundColor={GREEN} barStyle="light-content" />
+        <StatusBar
+          backgroundColor={GREEN}
+          barStyle="light-content"
+        />
 
         <ScrollView contentContainerStyle={s.auth}>
-          <Text style={s.brand}>🛍️ BIHAR DELIVERY</Text>
+          <Text style={s.brand}>
+            🛍️ BIHAR DELIVERY
+          </Text>
+
           <Text style={s.tagline}>
             आपके शहर की अपनी Delivery Service
           </Text>
@@ -455,15 +522,18 @@ export default function App() {
             disabled={loading}
           >
             <Text style={s.btnText}>
-              {loading ? "Please wait..." :
-                mode === "login" ? "LOGIN" : "CREATE ACCOUNT"}
+              {loading
+                ? "Please wait..."
+                : mode === "login"
+                  ? "LOGIN"
+                  : "CREATE ACCOUNT"}
             </Text>
           </Pressable>
 
           <Pressable
-            onPress={() => setMode(
-              mode === "login" ? "signup" : "login"
-            )}
+            onPress={() =>
+              setMode(mode === "login" ? "signup" : "login")
+            }
           >
             <Text style={s.switch}>
               {mode === "login"
@@ -476,9 +546,20 @@ export default function App() {
     );
   }
 
+  const navItems = [
+    { key: "Home", icon: "⌂", label: "Home" },
+    { key: "Categories", icon: "▦", label: "Category" },
+    { key: "Cart", icon: "🛒", label: "Cart" },
+    { key: "My Orders", icon: "📦", label: "Orders" },
+    { key: "Profile", icon: "👤", label: "Profile" }
+  ];
+
   return (
     <SafeAreaView style={s.safe}>
-      <StatusBar backgroundColor={GREEN} barStyle="light-content" />
+      <StatusBar
+        backgroundColor={GREEN}
+        barStyle="light-content"
+      />
 
       <View style={s.app}>
         <View style={s.content}>
@@ -492,31 +573,45 @@ export default function App() {
         </View>
 
         <View style={s.nav}>
-          {["Home", "Categories", "Cart", "My Orders", "Profile"].map(
-            (t, i) => (
+          {navItems.map(item => {
+            const active = tab === item.key;
+
+            return (
               <Pressable
-                key={t}
-                onPress={() => setTab(t)}
+                key={item.key}
+                onPress={() => setTab(item.key)}
                 style={s.navItem}
               >
-                <Text style={{ fontSize: 19 }}>
-                  {["🏠", "▦", "🛒", "📦", "👤"][i]}
-                </Text>
+                <View style={s.navIconWrap}>
+                  <Text
+                    style={[
+                      s.navIcon,
+                      active && s.navIconActive
+                    ]}
+                  >
+                    {item.icon}
+                  </Text>
 
-                <Text style={[
-                  s.navText,
-                  tab === t && { color: GREEN, fontWeight: "bold" }
-                ]}>
-                  {t === "Categories" ? "Category" :
-                    t === "My Orders" ? "Orders" : t}
-                </Text>
+                  {item.key === "Cart" && cart.length > 0 && (
+                    <View style={s.cartBadge}>
+                      <Text style={s.cartBadgeText}>
+                        {cart.length}
+                      </Text>
+                    </View>
+                  )}
+                </View>
 
-                {t === "Cart" && cart.length > 0 && (
-                  <Text style={s.cartBadge}>{cart.length}</Text>
-                )}
+                <Text
+                  style={[
+                    s.navText,
+                    active && s.navTextActive
+                  ]}
+                >
+                  {item.label}
+                </Text>
               </Pressable>
-            )
-          )}
+            );
+          })}
         </View>
       </View>
     </SafeAreaView>
@@ -524,47 +619,282 @@ export default function App() {
 }
 
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#F5F7F2" },
-  app: { flex: 1 },
-  content: { flex: 1, paddingHorizontal: 16, paddingTop: 12 },
-  auth: { flexGrow: 1, justifyContent: "center", padding: 25 },
-  brand: { fontSize: 27, fontWeight: "900", color: GREEN, textAlign: "center" },
-  tagline: { textAlign: "center", color: "#78877D", marginTop: 8, marginBottom: 45 },
-  welcome: { fontSize: 27, fontWeight: "bold", color: "#17251F", marginBottom: 22 },
-  input: { backgroundColor: "#fff", padding: 16, borderRadius: 13, marginBottom: 14, borderWidth: 1, borderColor: "#DCE5DD" },
-  mainBtn: { backgroundColor: GREEN, padding: 17, borderRadius: 13, alignItems: "center", marginTop: 15 },
-  btnText: { color: "#fff", fontWeight: "bold", fontSize: 16 },
-  switch: { color: GREEN, textAlign: "center", fontWeight: "bold", marginTop: 22 },
-  top: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
-  brandSmall: { fontSize: 17, fontWeight: "900", color: GREEN },
-  brandLabel: { color: "#6D7C72", fontSize: 11, marginTop: 4, fontWeight: "600" },
-  location: { fontSize: 11, color: "#68776D" },
-  banner: { backgroundColor: GREEN, padding: 22, borderRadius: 19, marginBottom: 16 },
-  bannerSmall: { color: "#D4EBDD", fontSize: 10, fontWeight: "bold" },
-  bannerTitle: { color: "#fff", fontSize: 25, fontWeight: "900", marginTop: 10 },
-  bannerSub: { color: "#E0F2E6", marginTop: 8 },
-  search: { backgroundColor: "#fff", padding: 15, borderRadius: 12, marginBottom: 18 },
-  section: { fontSize: 19, fontWeight: "bold", color: "#17251F", marginBottom: 12, marginTop: 15 },
-  cat: { backgroundColor: "#E7EFE9", padding: 12, borderRadius: 22, marginRight: 9, marginBottom: 15 },
-  catActive: { backgroundColor: GREEN },
-  catText: { color: GREEN, fontWeight: "bold" },
-  grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
-  product: { backgroundColor: "#fff", width: "48%", padding: 11, borderRadius: 15, marginBottom: 13 },
-  productPic: { height: 105, backgroundColor: "#F0F5F0", borderRadius: 11, alignItems: "center", justifyContent: "center", marginBottom: 10, overflow: "hidden" },
-  productImage: { width: "100%", height: "100%" },
-  productName: { fontSize: 14, fontWeight: "bold", color: "#24372C" },
-  price: { color: GREEN, fontWeight: "bold", fontSize: 16, marginTop: 5 },
-  addBtn: { borderWidth: 1, borderColor: GREEN, borderRadius: 8, padding: 9, alignItems: "center", marginTop: 9 },
-  addText: { color: GREEN, fontWeight: "bold" },
-  pageTitle: { fontSize: 24, fontWeight: "bold", color: GREEN, marginBottom: 20 },
-  empty: { textAlign: "center", color: "#7C887F", marginTop: 35 },
-  cartRow: { backgroundColor: "#fff", padding: 13, borderRadius: 13, marginBottom: 10, flexDirection: "row", alignItems: "center", gap: 10 },
-  qty: { backgroundColor: "#E7EFE9", padding: 9, borderRadius: 8 },
-  total: { fontSize: 21, fontWeight: "bold", textAlign: "right", marginTop: 18, color: GREEN },
-  orderCard: { backgroundColor: "#fff", padding: 18, borderRadius: 14, marginBottom: 14 },
-  subtitle: { color: "#78877D", marginTop: 7 },
-  nav: { height: 65, backgroundColor: "#fff", flexDirection: "row", justifyContent: "space-around", alignItems: "center", borderTopWidth: 1, borderColor: "#E5EAE5" },
-  navItem: { alignItems: "center", flex: 1 },
-  navText: { fontSize: 10, color: "#758078", marginTop: 3 },
-  cartBadge: { position: "absolute", top: -5, right: 15, backgroundColor: "#E6A23C", borderRadius: 10, color: "#fff", fontSize: 10, paddingHorizontal: 5 }
-});
+  safe: {
+    flex: 1,
+    backgroundColor: "#FFFFFF"
+  },
+  app: {
+    flex: 1,
+    backgroundColor: "#FFFFFF"
+  },
+  content: {
+    flex: 1,
+    paddingHorizontal: 8,
+    paddingTop: 8
+  },
+  homeScroll: {
+    paddingBottom: 12
+  },
+  auth: {
+    flexGrow: 1,
+    justifyContent: "center",
+    padding: 25
+  },
+  brand: {
+    fontSize: 27,
+    fontWeight: "900",
+    color: GREEN,
+    textAlign: "center"
+  },
+  tagline: {
+    textAlign: "center",
+    color: "#78877D",
+    marginTop: 8,
+    marginBottom: 45
+  },
+  welcome: {
+    fontSize: 27,
+    fontWeight: "bold",
+    color: "#17251F",
+    marginBottom: 22
+  },
+  input: {
+    backgroundColor: "#fff",
+    padding: 16,
+    borderRadius: 13,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: "#DCE5DD"
+  },
+  mainBtn: {
+    backgroundColor: GREEN,
+    padding: 17,
+    borderRadius: 13,
+    alignItems: "center",
+    marginTop: 15
+  },
+  btnText: {
+    color: "#fff",
+    fontWeight: "bold",
+    fontSize: 16
+  },
+  switch: {
+    color: GREEN,
+    textAlign: "center",
+    fontWeight: "bold",
+    marginTop: 22
+  },
+  shopHeader: {
+    backgroundColor: GREEN,
+    paddingVertical: 11,
+    paddingHorizontal: 15,
+    borderRadius: 22,
+    marginBottom: 10
+  },
+  shopHeaderText: {
+    color: "#fff",
+    fontSize: 17,
+    fontWeight: "900"
+  },
+  search: {
+    backgroundColor: "#fff",
+    paddingVertical: 12,
+    paddingHorizontal: 15,
+    borderRadius: 25,
+    marginBottom: 7,
+    borderWidth: 1,
+    borderColor: "#DCE5DD",
+    fontSize: 15,
+    color: "#17251F"
+  },
+  section: {
+    fontSize: 19,
+    fontWeight: "bold",
+    color: GREEN,
+    marginBottom: 8,
+    marginTop: 7
+  },
+  cat: {
+    backgroundColor: "#DDF2DF",
+    paddingVertical: 10,
+    paddingHorizontal: 17,
+    borderRadius: 25,
+    marginRight: 8,
+    marginBottom: 8
+  },
+  catActive: {
+    backgroundColor: GREEN
+  },
+  catText: {
+    color: GREEN,
+    fontWeight: "bold",
+    fontSize: 14
+  },
+  storeTitle: {
+    fontSize: 22,
+    fontWeight: "900",
+    color: GREEN,
+    marginTop: 3,
+    marginBottom: 10
+  },
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between"
+  },
+  product: {
+    backgroundColor: "#fff",
+    width: "49%",
+    padding: 8,
+    borderRadius: 13,
+    marginBottom: 9,
+    borderWidth: 1,
+    borderColor: "#E8EEE8"
+  },
+  productPic: {
+    height: 125,
+    backgroundColor: "#fff",
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 6,
+    overflow: "hidden"
+  },
+  productImage: {
+    width: "100%",
+    height: "100%"
+  },
+  productEmoji: {
+    fontSize: 48
+  },
+  productName: {
+    fontSize: 14,
+    fontWeight: "bold",
+    color: "#24372C"
+  },
+  brandLabel: {
+    color: "#6D7C72",
+    fontSize: 11,
+    marginTop: 3,
+    fontWeight: "600"
+  },
+  subtitle: {
+    color: "#78877D",
+    marginTop: 4,
+    fontSize: 12
+  },
+  price: {
+    color: GREEN,
+    fontWeight: "bold",
+    fontSize: 17,
+    marginTop: 4
+  },
+  addBtn: {
+    borderWidth: 1.5,
+    borderColor: GREEN,
+    borderRadius: 9,
+    paddingVertical: 8,
+    alignItems: "center",
+    marginTop: 8
+  },
+  addText: {
+    color: GREEN,
+    fontWeight: "bold",
+    fontSize: 14
+  },
+  pageTitle: {
+    fontSize: 24,
+    fontWeight: "bold",
+    color: GREEN,
+    marginBottom: 20
+  },
+  empty: {
+    textAlign: "center",
+    color: "#7C887F",
+    marginTop: 35
+  },
+  cartRow: {
+    backgroundColor: "#fff",
+    padding: 13,
+    borderRadius: 13,
+    marginBottom: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    borderWidth: 1,
+    borderColor: "#E8EEE8"
+  },
+  cartImage: {
+    width: 48,
+    height: 48
+  },
+  qty: {
+    backgroundColor: "#E7EFE9",
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+    borderRadius: 8
+  },
+  qtyText: {
+    fontSize: 18,
+    color: GREEN,
+    fontWeight: "bold"
+  },
+  qtyNumber: {
+    fontWeight: "bold",
+    color: "#24372C"
+  },
+  total: {
+    fontSize: 21,
+    fontWeight: "bold",
+    textAlign: "right",
+    marginTop: 18,
+    color: GREEN
+  },
+  orderCard: {
+    backgroundColor: "#fff",
+    padding: 18,
+    borderRadius: 14,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: "#E8EEE8"
+  },
+  nav: {
+    height: 66,
+    backgroundColor: "#fff",
+    flexDirection: "row",
+    justifyContent: "space-around",
+    alignItems: "center",
+    borderTopWidth: 1,
+    borderColor: "#E5EAE5"
+  },
+  navItem: {
+    alignItems: "center",
+    justifyContent: "center",
+    flex: 1
+  },
+  navIconWrap: {
+    position: "relative",
+    alignItems: "center"
+  },
+  navIcon: {
+    fontSize: 24,
+    color: "#17251F"
+  },
+  navIconActive: {
+    color: GREEN
+  },
+  navText: {
+    fontSize: 10,
+    color: "#758078",
+    marginTop: 2
+  },
+  navTextActive: {
+    color: GREEN,
+    fontWeight: "bold"
+  },
+  cartBadge: {
+    position: "absolute",
+    top: -5,
+    right: -12,
+    backgroundColor: "#E52222",
+    borderRadius: 12,
